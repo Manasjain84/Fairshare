@@ -11,9 +11,10 @@ const settlementSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-settlementSchema.pre('validate', function (next) {
-  if (this.from.equals(this.to)) return next(new Error('Cannot settle with yourself'));
-  next();
+settlementSchema.pre('validate', function () {
+  if (this.from && this.to && this.from.equals(this.to)) {
+    throw new Error('Cannot settle with yourself');
+  }
 });
 
 settlementSchema.index({ group: 1, date: -1 });

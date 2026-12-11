@@ -9,6 +9,16 @@ const groupSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+groupSchema.pre('validate', function () {
+  const ids = this.members.map(String);
+  if (new Set(ids).size !== ids.length) {
+    throw new Error('Duplicate members');
+  }
+  if (!ids.includes(String(this.createdBy))) {
+    throw new Error('Creator must be a group member');
+  }
+});
+
 groupSchema.index({ members: 1 });
 
 module.exports = mongoose.model('Group', groupSchema);

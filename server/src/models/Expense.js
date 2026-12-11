@@ -21,13 +21,20 @@ const expenseSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Last line of defence: stored splits must always add up to the total.
-expenseSchema.pre('validate', function (next) {
+// Last line of defence: stored splits must be non-empty, unique per user
+// and add up exactly to the total. Membership is checked in the service layer.
+expenseSchema.pre('validate', function () {
+  if (!this.splits || this.splits.length === 0) {
+    throw new Error('At least one split is required');
+  }
+  const ids = this.splits.map((s) => String(s.user));
+  if (new Set(ids).size !== ids.length) {
+    throw new Error('Duplicate users in splits');
+  }
   const total = this.splits.reduce((sum, s) => sum + s.amount, 0);
   if (total !== this.amount) {
-    return next(new Error('Splits must add up to the expense amount'));
+    throw new Error('Splits must add up to the expense amount');
   }
-  next();
 });
 
 expenseSchema.index({ group: 1, date: -1 });
