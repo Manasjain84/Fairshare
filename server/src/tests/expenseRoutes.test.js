@@ -32,6 +32,9 @@ beforeAll(async () => {
 }, 30000);
 
 beforeEach(async () => {
+    if (mongoose.connection.name !== 'fairshare_test') {
+    throw new Error('Tests must run against the fairshare_test database');
+  }
   await mongoose.connection.dropDatabase();
   [actor, payer, participant] = await User.create([
     { name: 'Actor', email: 'actor@example.com', passwordHash: 'hash' },
