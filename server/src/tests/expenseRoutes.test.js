@@ -9,7 +9,6 @@ const User = require('../models/User');
 const Group = require('../models/Group');
 const Expense = require('../models/Expense');
 
-let mongo;
 let group;
 let actor;
 let payer;
@@ -47,7 +46,9 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  await mongoose.connection.dropDatabase();
+  if (mongoose.connection.name === 'fairshare_test') {
+    await mongoose.connection.dropDatabase();
+  }
   await mongoose.disconnect();
 });
 

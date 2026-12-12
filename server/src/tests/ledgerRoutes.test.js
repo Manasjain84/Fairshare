@@ -10,7 +10,6 @@ const Group = require('../models/Group');
 const Expense = require('../models/Expense');
 const Settlement = require('../models/Settlement');
 
-let mongo;
 let group;
 let creator;
 let payer;
