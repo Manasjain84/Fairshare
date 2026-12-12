@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api, { errorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -18,34 +18,40 @@ export default function GroupPage() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [version, setVersion] = useState(0); // bump to reload everything
 
-  const load = useCallback(async () => {
-    try {
-      const [g, e, b, s] = await Promise.all([
-        api.get(`/groups/${id}`),
-        api.get(`/groups/${id}/expenses`),
-        api.get(`/groups/${id}/balances`),
-        api.get(`/groups/${id}/simplify`),
-      ]);
-      setGroup(g.data.group);
-      setExpenses(e.data.expenses);
-      setBalances(b.data.balances);
-      setTransfers(s.data.transfers);
-    } catch (err) {
-      setError(errorMessage(err));
-    }
-  }, [id]);
+  const reload = () => setVersion((v) => v + 1);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    Promise.all([
+      api.get(`/groups/${id}`),
+      api.get(`/groups/${id}/expenses`),
+      api.get(`/groups/${id}/balances`),
+      api.get(`/groups/${id}/simplify`),
+    ])
+      .then(([g, e, b, s]) => {
+        if (cancelled) return;
+        setGroup(g.data.group);
+        setExpenses(e.data.expenses);
+        setBalances(b.data.balances);
+        setTransfers(s.data.transfers);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(errorMessage(err));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, version]);
 
   // Runs an action, shows any error, then refreshes everything
   const act = async (fn) => {
     setError('');
     try {
       await fn();
-      await load();
+      reload();
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -153,7 +159,7 @@ export default function GroupPage() {
               currentUserId={user.id}
               onCreated={() => {
                 setShowForm(false);
-                load();
+                reload();
               }}
             />
           )}

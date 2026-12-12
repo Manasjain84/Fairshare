@@ -7,21 +7,26 @@ export default function GroupsPage() {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-
-  const load = async () => {
-    try {
-      const res = await api.get('/groups');
-      setGroups(res.data.groups);
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [version, setVersion] = useState(0); // bump to reload the list
 
   useEffect(() => {
-    load();
-  }, []);
+    let cancelled = false;
+    api
+      .get('/groups')
+      .then((res) => {
+        if (!cancelled) setGroups(res.data.groups);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(errorMessage(err));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [version]);
 
   const create = async (e) => {
     e.preventDefault();
@@ -29,7 +34,7 @@ export default function GroupsPage() {
     try {
       await api.post('/groups', { name });
       setName('');
-      await load();
+      setVersion((v) => v + 1);
     } catch (err) {
       setError(errorMessage(err));
     }

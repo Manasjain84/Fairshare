@@ -5,19 +5,27 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Only wait for the server if there is a saved token to check
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')));
 
   // On first load, if a token is saved, ask the server who it belongs to
   useEffect(() => {
-    if (!localStorage.getItem('token')) {
-      setLoading(false);
-      return;
-    }
+    if (!localStorage.getItem('token')) return;
+
+    let cancelled = false;
     api
       .get('/auth/me')
-      .then((res) => setUser(res.data.user))
+      .then((res) => {
+        if (!cancelled) setUser(res.data.user);
+      })
       .catch(() => localStorage.removeItem('token'))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const saveSession = (data) => {
