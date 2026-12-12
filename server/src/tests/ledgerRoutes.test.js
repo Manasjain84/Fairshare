@@ -4,7 +4,6 @@ process.env.JWT_SECRET = 'ledger-route-test-secret';
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const request = require('supertest');
-const { MongoMemoryServer } = require('mongodb-memory-server');
 const app = require('../app');
 const User = require('../models/User');
 const Group = require('../models/Group');
