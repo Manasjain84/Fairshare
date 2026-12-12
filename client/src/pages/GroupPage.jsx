@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import api, { errorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { formatPaise } from '../utils/money';
+import AddExpenseForm from '../components/AddExpenseForm';
 
 export default function GroupPage() {
   const { id } = useParams();
@@ -14,6 +15,7 @@ export default function GroupPage() {
   const [tab, setTab] = useState('expenses');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
+  const [showForm, setShowForm] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -106,6 +108,22 @@ export default function GroupPage() {
 
       {tab === 'expenses' && (
         <>
+          <button onClick={() => setShowForm(!showForm)} style={{ marginBottom: 12 }}>
+            {showForm ? 'Cancel' : 'Add expense'}
+          </button>
+
+          {showForm && (
+            <AddExpenseForm
+              groupId={id}
+              members={group.members}
+              currentUserId={user.id}
+              onCreated={() => {
+                setShowForm(false);
+                load();
+              }}
+            />
+          )}
+
           {expenses.length === 0 && <p className="muted">No expenses yet.</p>}
           {expenses.map((e) => (
             <div key={e._id} className="card row">
@@ -148,7 +166,7 @@ export default function GroupPage() {
             </div>
           ))}
           <p className="muted">
-            These are the fewest payments that settle the group. Record a payment once it has been made.
+            This is a simplified list of payments that settles the group. Record a payment once it has been made.
           </p>
         </>
       )}
