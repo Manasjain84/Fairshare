@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { formatPaise } from '../utils/money';
 import AddExpenseForm from '../components/AddExpenseForm';
 
+const initial = (name) => name.trim().charAt(0).toUpperCase();
+
 export default function GroupPage() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -78,22 +80,54 @@ export default function GroupPage() {
 
   const involved = (t) => String(t.from.id) === String(user.id) || String(t.to.id) === String(user.id);
 
+  const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const mine = balances.find((b) => String(b.user.id) === String(user.id));
+  const myBalance = mine ? mine.balance : 0;
+  const myLabel = myBalance > 0 ? 'You are owed' : myBalance < 0 ? 'You owe' : 'You are';
+  const myValue = myBalance === 0 ? 'Settled up' : formatPaise(Math.abs(myBalance));
+  const myClass = myBalance > 0 ? 'pos' : myBalance < 0 ? 'neg' : '';
+
   return (
     <>
       <Link to="/">&larr; All groups</Link>
-      <h2>{group.name}</h2>
-      <p className="muted">{group.members.map((m) => m.name).join(', ')}</p>
 
-      <form onSubmit={addMember} className="row">
+      <div className="page-head" style={{ marginTop: 12 }}>
+        <h1>{group.name}</h1>
+        <div className="members">
+          {group.members.map((m) => (
+            <span key={m._id} className="member">
+              <span className="avatar">{initial(m.name)}</span>
+              {m.name}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="stats">
+        <div className="stat">
+          <div className="stat-label">Total spent</div>
+          <div className="stat-value">{formatPaise(totalSpent)}</div>
+        </div>
+        <div className="stat">
+          <div className="stat-label">Expenses</div>
+          <div className="stat-value">{expenses.length}</div>
+        </div>
+        <div className="stat">
+          <div className="stat-label">{myLabel}</div>
+          <div className={`stat-value ${myClass}`}>{myValue}</div>
+        </div>
+      </div>
+
+      <form onSubmit={addMember} className="card row">
         <input
-          style={{ flex: 1 }}
+          className="grow"
           type="email"
           placeholder="Add a member by email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
-        <button type="submit">Add</button>
+        <button type="submit">Add member</button>
       </form>
 
       {error && <p className="error">{error}</p>}
@@ -108,9 +142,9 @@ export default function GroupPage() {
 
       {tab === 'expenses' && (
         <>
-          <button onClick={() => setShowForm(!showForm)} style={{ marginBottom: 12 }}>
-            {showForm ? 'Cancel' : 'Add expense'}
-          </button>
+          <div style={{ marginBottom: 12 }}>
+            <button onClick={() => setShowForm(!showForm)}>{showForm ? 'Cancel' : '+ Add expense'}</button>
+          </div>
 
           {showForm && (
             <AddExpenseForm
@@ -124,19 +158,23 @@ export default function GroupPage() {
             />
           )}
 
-          {expenses.length === 0 && <p className="muted">No expenses yet.</p>}
+          {expenses.length === 0 && <div className="card empty">No expenses yet. Add the first one.</div>}
+
           {expenses.map((e) => (
             <div key={e._id} className="card row">
-              <div>
-                <strong>{e.description}</strong>
-                <div className="muted">
-                  {e.paidBy.name} paid &middot; {e.splitType} split &middot;{' '}
-                  {new Date(e.date).toLocaleDateString()}
+              <div className="row left">
+                <span className="avatar">{initial(e.paidBy.name)}</span>
+                <div>
+                  <strong>{e.description}</strong>
+                  <div className="muted">
+                    {e.paidBy.name} paid &middot; {e.splitType} split &middot;{' '}
+                    {new Date(e.date).toLocaleDateString()}
+                  </div>
                 </div>
               </div>
               <div className="row">
-                <strong>{formatPaise(e.amount)}</strong>
-                <button className="danger" onClick={() => deleteExpense(e._id)}>Delete</button>
+                <span className="amount">{formatPaise(e.amount)}</span>
+                <button className="danger small" onClick={() => deleteExpense(e._id)}>Delete</button>
               </div>
             </div>
           ))}
@@ -146,23 +184,30 @@ export default function GroupPage() {
       {tab === 'balances' &&
         balances.map((b) => (
           <div key={b.user.id} className="card row">
-            <span>{b.user.name}</span>
+            <div className="row left">
+              <span className="avatar">{initial(b.user.name)}</span>
+              <strong>{b.user.name}</strong>
+            </div>
             <span className={b.balance > 0 ? 'pos' : b.balance < 0 ? 'neg' : 'muted'}>
-              {b.balance > 0 ? 'is owed ' : b.balance < 0 ? 'owes ' : 'settled up '}
-              {b.balance !== 0 && formatPaise(Math.abs(b.balance))}
+              {b.balance > 0 && `is owed ${formatPaise(b.balance)}`}
+              {b.balance < 0 && `owes ${formatPaise(Math.abs(b.balance))}`}
+              {b.balance === 0 && 'settled up'}
             </span>
           </div>
         ))}
 
       {tab === 'settle' && (
         <>
-          {transfers.length === 0 && <p className="muted">Everyone is settled up.</p>}
+          {transfers.length === 0 && <div className="card empty">Everyone is settled up. 🎉</div>}
           {transfers.map((t) => (
             <div key={`${t.from.id}-${t.to.id}`} className="card row">
               <span>
-                <strong>{t.from.name}</strong> pays <strong>{t.to.name}</strong> {formatPaise(t.amount)}
+                <strong>{t.from.name}</strong> pays <strong>{t.to.name}</strong>{' '}
+                <span className="amount">{formatPaise(t.amount)}</span>
               </span>
-              {involved(t) && <button onClick={() => recordPayment(t)}>Record payment</button>}
+              {involved(t) && (
+                <button className="small" onClick={() => recordPayment(t)}>Record payment</button>
+              )}
             </div>
           ))}
           <p className="muted">

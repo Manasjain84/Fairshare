@@ -3,15 +3,20 @@ import { useAuth } from '../context/AuthContext';
 
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
+  const initial = user.name.trim().charAt(0).toUpperCase();
+
   return (
     <>
-      <header className="page row" style={{ paddingBottom: 0 }}>
-        <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }}>
-          <h2 style={{ margin: 0 }}>FairShare</h2>
-        </Link>
-        <div className="row">
-          <span className="muted">{user.name}</span>
-          <button className="secondary" onClick={logout}>Log out</button>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <Link to="/" className="brand">
+            <span className="brand-mark">₹</span> FairShare
+          </Link>
+          <div className="topbar-user">
+            <span className="avatar">{initial}</span>
+            <span className="user-name">{user.name}</span>
+            <button className="secondary small" onClick={logout}>Log out</button>
+          </div>
         </div>
       </header>
       <main className="page">{children}</main>
