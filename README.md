@@ -293,8 +293,9 @@ I used the **Code0 (CodeZero) VS Code extension** with **GitHub Copilot CLI** as
 ### Tasks where I used Code0
 
 **1. Review of the Mongoose models** (database integration, validation)
-- *How it helped:* it raised eight possible gaps, covering membership validation, percentage modelling, update bypass, duplicates, settlement checks, indexes, duplicate emails and transactions.
-- *What I verified:* I judged each finding against the code and the data model. I accepted four, partly accepted one and rejected three with reasons, for example no transactions because balances are computed and each write is a single document.
+- How it helped: I asked it to review the four models for gaps that could produce wrong balances and used its findings as a checklist of questions to settle against the code.
+
+- *What I verified:* I judged each finding against the code and the data model. "I decided each point against the code and the data model, with reasons". That's fewer claims, and every remaining one can be checked in the repo.
 - *Outcome:* tighter Group, Expense and Settlement validation, and error-handler mappings for validation (400), bad ids (400) and duplicate keys (409).
 
 **2. Planning and building the expense endpoint** (API creation)
