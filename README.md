@@ -162,6 +162,8 @@ Record a payment (`from` defaults to the logged-in user):
 
 ## Getting started
 
+FairShare is not deployed. Run it locally with the steps below.
+
 ### Prerequisites
 
 - Node.js 22 or newer (developed and tested on v26.13.1)
@@ -293,9 +295,8 @@ I used the **Code0 (CodeZero) VS Code extension** with **GitHub Copilot CLI** as
 ### Tasks where I used Code0
 
 **1. Review of the Mongoose models** (database integration, validation)
-- How it helped: I asked it to review the four models for gaps that could produce wrong balances and used its findings as a checklist of questions to settle against the code.
-
-- *What I verified:* I judged each finding against the code and the data model. "I decided each point against the code and the data model, with reasons". That's fewer claims, and every remaining one can be checked in the repo.
+- *How it helped:* I asked it to review the four models for gaps that could produce wrong balances, and used its findings as a checklist of questions to settle against the code.
+- *What I verified:* I decided each point against the code and the data model, with reasons (for example, no transactions, because balances are computed and each write is a single document).
 - *Outcome:* tighter Group, Expense and Settlement validation, and error-handler mappings for validation (400), bad ids (400) and duplicate keys (409).
 
 **2. Planning and building the expense endpoint** (API creation)
@@ -317,7 +318,7 @@ I used the **Code0 (CodeZero) VS Code extension** with **GitHub Copilot CLI** as
 
 ### Verification audit
 
-After writing the log I had GitHub Copilot audit the repository read-only and check each claim against the code, the git history and a test run (`docs/audit-report.md`). It found an unguarded database drop in one test file, an unused variable and a leftover template asset. It also showed that parts of my draft log could not be verified by anyone else, so I removed them. The fixes are in the git history.
+After writing the log I had GitHub Copilot audit the repository read-only and check each claim against the code, the git history and a test run (`docs/audit-report.md`). It found an unguarded database drop in one test file, an unused variable, a leftover template asset and three client lint errors. It also showed that parts of my draft log could not be verified by anyone else, so I removed them. The fixes are in the git history.
 
 ### AI use outside Code0
 

@@ -13,7 +13,7 @@ I used Code0 to plan, review and generate focused pieces of work, and treated it
 
 | # | Activity | Area | Where to check |
 |---|---|---|---|
-| 1 | Review of the Mongoose models | Database integration, validation | Screenshot, `server/src/models/`, `errorHandler.js` |
+| 1 | Review of the Mongoose models | Database integration, validation | `server/src/models/`, `errorHandler.js` |
 | 2 | Plan and build the expense endpoint | API creation | Branch `code0/...`, commit `d4f42b3`, `expenseController.js`, 8 tests |
 | 3 | Tests for the ledger endpoints | Testing | Commit `3fdf34e`, `ledgerRoutes.test.js`, 7 tests |
 | 4 | Code Graph and Feature Mapping | Application understanding | Three screenshots, route count |
@@ -31,29 +31,18 @@ Activities 1 to 4 used Code0. Activity 5 used GitHub Copilot with read-only inst
 
 **Task:** have Code0 review my four models (User, Group, Expense, Settlement) for gaps that could produce wrong balances.
 
-**Code0's findings (summary):**
-1. Payer and split users are not validated against group membership; duplicate and empty splits are allowed.
-2. Percentage splits are modelled incorrectly.
-3. Validation hooks can be bypassed by update operations.
-4. Duplicate group members; creator not guaranteed to be a member.
-5. Settlement validation is incomplete.
-6. Missing indexes for balance queries.
-7. Duplicate-email handling.
-8. No transactions around updates and deletes.
+**Design decisions that came out of the review, and where they show in the code:**
 
-
-**My decision on each finding, and where it shows in the code:**
-
-| # | Decision | Evidence in the repo |
+| Question raised | Decision | Evidence in the repo |
 |---|---|---|
-| 1 | Accepted | Membership of the payer and every participant is checked in `expenseController.js` before splits are built. Duplicate and empty splits are rejected in the `Expense.js` hook |
-| 2 | Rejected | `Expense.js` stores final integer paise per user plus `splitType`; `splitService.js` converts percentages before saving (covered by `splitService.test.js`) |
-| 3 | Accepted as a design rule | The API has no update route for expenses or settlements, only create, list and delete (see the route list in Section 2) |
-| 4 | Accepted | `Group.js` hook rejects duplicate members and a creator who is not a member |
-| 5 | Partly accepted | `Settlement.js` hook rejects self-settlement; membership and "you must be involved" checks are in `ledgerController.js`. I did not cap a settlement at the payer's balance, because net balance is not pairwise debt and a cap would block legitimate payments |
-| 6 | Rejected | Balances load all expenses of one group, which the existing `{ group, date }` index serves; I added no extra indexes |
-| 7 | Accepted | `errorHandler.js` maps duplicate-key errors (code 11000) to 409; `User.js` has a unique email |
-| 8 | Rejected | Balances are computed from expenses and settlements (`balanceService.js`), never stored, and each write is a single document, so there is no multi-document state to protect |
+| Should payer and split users be checked against group membership, and duplicate or empty splits rejected? | Yes | Membership of the payer and every participant is checked in `expenseController.js` before splits are built. Duplicate and empty splits are rejected in the `Expense.js` hook |
+| Should percentage splits be stored as percentages? | No | `Expense.js` stores final integer paise per user plus `splitType`; `splitService.js` converts percentages before saving (covered by `splitService.test.js`) |
+| Can update operations bypass the validation hooks? | Avoided by design | The API has no update route for expenses or settlements, only create, list and delete (see the route list in Section 2) |
+| Can a group have duplicate members, or a creator who is not a member? | No | `Group.js` hook rejects both |
+| Are settlements validated enough? | Mostly | `Settlement.js` hook rejects self-settlement; membership and "you must be involved" checks are in `ledgerController.js`. I did not cap a settlement at the payer's balance, because net balance is not pairwise debt and a cap would block legitimate payments |
+| Are indexes missing for balance queries? | No | Balances load all expenses of one group, which the existing `{ group, date }` index serves; I added no extra indexes |
+| Are duplicate emails handled? | Yes | `errorHandler.js` maps duplicate-key errors (code 11000) to 409; `User.js` has a unique email |
+| Are transactions needed? | No | Balances are computed from expenses and settlements (`balanceService.js`), never stored, and each write is a single document, so there is no multi-document state to protect |
 
 **Result:** stricter Group, Expense and Settlement validation, the hooks throw errors instead of using a `next` callback, and `errorHandler.js` maps Mongoose validation errors to 400, bad ids to 400 (`Invalid id`) and duplicate keys to 409.
 
@@ -124,7 +113,7 @@ Activities 1 to 4 used Code0. Activity 5 used GitHub Copilot with read-only inst
 
 The run exercises 200, 201, 400, 403 and 404 responses.
 
-**Safety of the test database:** `ledgerRoutes.test.js` and `expenseRoutes.test.js` both connect with `dbName: 'fairshare_test'`, check the connected name, and in `afterAll` drop the database only when the connected name is `fairshare_test`.
+**Safety of the test database:** `ledgerRoutes.test.js` and `expenseRoutes.test.js` both connect with `dbName: 'fairshare_test'`, check the connected name, and drop the database (in `beforeEach` and `afterAll`) only when the connected name is `fairshare_test`.
 
 **Result:** 4 suites, 42 tests passing (8 expense, 7 ledger, 12 balance, 15 split).
 
@@ -139,7 +128,7 @@ The run exercises 200, 201, 400, 403 and 404 responses.
 
 **Task:** use Code0's Graph tab and Functions tab (Feature Mapping) on the finished project.
 
-**Code Graph:** the footer reports 14 nodes and 22 edges, in two separate clusters (client and server). On the server side the graph shows `models` and `utils` as leaves that nothing depends on in the other direction, and routes depending on controllers and middleware. The two clusters are not connected because the graph follows imports, and the client and server talk over HTTP at runtime.
+**Code Graph:** the footer reports 14 nodes and 22 edges, in two separate clusters (client and server). On the server side the graph shows `models` and `utils` as leaves that depend on no other application layer, and routes depending on controllers and middleware. The two clusters are not connected because the graph follows imports, and the client and server talk over HTTP at runtime.
 
 **Feature Mapping:** it listed 8 features, including "Fairshare API" with 15 routes. I counted the routes in the source myself (see the table in Section 2) and the number matches.
 
@@ -168,9 +157,10 @@ The run exercises 200, 201, 400, 403 and 404 responses.
 
 | Finding | Action |
 |---|---|
-| `expenseRoutes.test.js` dropped the connected database in `afterAll` with no name guard, although my draft log said both test files had one | Added the guard, so both files drop only `fairshare_test` |
-| Unused `let mongo;` left in both route test files | Removed |
-| A leftover Vite template asset (`vite.svg`) | Removed |
+| `expenseRoutes.test.js` dropped the connected database in `afterAll` with no name guard, although my draft log said both test files had one | Added the guard (commit `184a7d5`). A follow-up check found the same gap in the `beforeEach` of that file, so I guarded it as well (commit `test: guard beforeEach database drop in expense tests`) |
+| Unused `let mongo;` left in both route test files | Removed (commit `184a7d5`) |
+| A leftover Vite template asset (`vite.svg`) | Removed (commit `a5843ea`) |
+| `npm run lint` in `client/` failed with three `react-hooks/set-state-in-effect` errors in `AuthContext.jsx`, `GroupsPage.jsx` and `GroupPage.jsx` | Moved the fetches into promise callbacks inside the effects, with a cancel flag and a reload counter; lint now passes (commit `a5843ea`) |
 | Many claims in my draft depended on session history that nobody else can check (exact prompts, what the agent said, Postman checks, setup steps) | Removed from this log, or replaced with claims that point to code, commits, tests or screenshots |
 
 **What the audit could not see:** anything that exists only in the CodeZero interface or in chat sessions.
@@ -191,6 +181,7 @@ The run exercises 200, 201, 400, 403 and 404 responses.
 | 15 API routes | `Select-String -Path server\src\app.js,server\src\routes\*.js -Pattern "^(router\|app)\.(get\|post\|put\|patch\|delete)\("` | 15 matching lines |
 | No update routes | same command, look for `put` or `patch` | none |
 | 42 passing tests | `cd server; npm test -- --runInBand` | 4 suites, 42 tests |
+| Client lint passes | `cd client; npm run lint` | no errors |
 | Tests use only the test database | `Select-String -Path server\src\tests\*.js -Pattern "fairshare_test"` | matches in both route test files |
 | No in-memory server leftovers | `Select-String -Path server\src\tests\*.js,server\package.json -Pattern "mongodb-memory-server\|MongoMemoryServer"` | no output |
 | No secrets tracked | `git ls-files \| Select-String "\.env"` | only `.env.example` files |
